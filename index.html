@@ -1,109 +1,846 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Claim Video Recorder</title>
-<style>
-body{font-family:Arial,sans-serif;background:#f4f6f9;margin:0;padding:20px}
-.container{max-width:900px;margin:auto;background:#fff;padding:20px;border-radius:12px;box-shadow:0 0 15px rgba(0,0,0,.1)}
-input,button{padding:12px;border-radius:8px}
-input{width:100%;border:1px solid #ccc;margin-bottom:10px;font-size:18px}
-video{width:100%;background:#000;border-radius:12px}
-.buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
-button{border:none;color:#fff;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
-.folder{background:#6f42c1}.camera{background:#007bff}.start{background:#28a745}.stop{background:#dc3545}
-.status{margin-top:10px;padding:10px;background:#eef2f7;border-radius:8px}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advice เซ็นทรัลอุบลราชธานี - ระบบบันทึกวิดีโองานเคลมสินค้า</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- SweetAlert2 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.10.5/dist/sweetalert2.min.css">
+
+    <style>
+        :root {
+            --advice-red: #d32f2f;
+            --advice-red-dark: #b71c1c;
+            --advice-gray-light: #f5f5f5;
+            --advice-gray-dark: #424242;
+            --advice-white: #ffffff;
+        }
+
+        body {
+            background-color: var(--advice-gray-light);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .app-header {
+            background-color: var(--advice-red);
+            color: var(--advice-white);
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header-title {
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin: 0;
+        }
+
+        .header-subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .realtime-clock {
+            font-size: 1.1rem;
+            font-weight: 500;
+            background: rgba(255,255,255,0.1);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        /* Cards */
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            background-color: var(--advice-white);
+            border-bottom: 2px solid var(--advice-gray-light);
+            font-weight: bold;
+            color: var(--advice-gray-dark);
+        }
+
+        /* Camera Section */
+        .camera-container {
+            position: relative;
+            width: 100%;
+            background-color: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #videoPreview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1); /* Mirror effect for preview */
+        }
+
+        /* Timer Overlay */
+        .recording-timer {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-family: monospace;
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .recording-dot {
+            width: 12px;
+            height: 12px;
+            background-color: #ff3b30;
+            border-radius: 50%;
+            display: none;
+        }
+
+        .recording-active .recording-dot {
+            display: block;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+            100% { transform: scale(0.95); opacity: 1; }
+        }
+
+        /* Status Badges */
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .status-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Form Controls */
+        .form-control-lg {
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+            letter-spacing: 1px;
+            border: 2px solid #ccc;
+        }
+        .form-control-lg:focus {
+            border-color: var(--advice-red);
+            box-shadow: 0 0 0 0.25rem rgba(211, 47, 47, 0.25);
+        }
+
+        /* History Table */
+        .table-history {
+            font-size: 0.85rem;
+        }
+        .table-history td {
+            vertical-align: middle;
+        }
+        .text-truncate-custom {
+            max-width: 150px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: inline-block;
+        }
+
+        /* Buttons */
+        .btn-advice {
+            background-color: var(--advice-red);
+            color: white;
+        }
+        .btn-advice:hover {
+            background-color: var(--advice-red-dark);
+            color: white;
+        }
+
+        /* Main Layout flex */
+        .main-content {
+            flex: 1;
+        }
+    </style>
 </head>
 <body>
-<div class="container">
-<h2>📹 ระบบบันทึกวิดีโองานเคลม</h2>
-<input id="claimNo" placeholder="กรอก/สแกนเลขที่ใบเคลม" autocomplete="off">
-<video id="preview" autoplay muted playsinline></video>
-<div class="buttons">
-<button class="folder" onclick="selectFolder()">📁 เลือกโฟลเดอร์</button>
-<button class="camera" onclick="openCamera()">📷 เปิดกล้อง</button>
-<button class="start" id="startBtn" onclick="startRecording()" disabled>⏺ เริ่มบันทึก</button>
-<button class="stop" onclick="stopRecording()">⏹ หยุดบันทึก</button>
-</div>
-<div class="status" id="status">พร้อมใช้งาน</div>
-</div>
 
-<script>
-let stream=null, mediaRecorder=null, chunks=[], folderHandle=null;
+    <!-- Header -->
+    <header class="app-header d-flex flex-column flex-md-row justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-3 mb-2 mb-md-0">
+            <i class="bi bi-shield-check fs-2"></i>
+            <div>
+                <h1 class="header-title">Advice เซ็นทรัลอุบลราชธานี</h1>
+                <div class="header-subtitle">ระบบบันทึกวิดีโองานเคลมสินค้า</div>
+            </div>
+        </div>
+        <div class="realtime-clock" id="realtimeClock">
+            --/--/---- --:--:--
+        </div>
+    </header>
 
-function status(t){document.getElementById('status').innerHTML=t;}
-function checkReady(){
- const claim=document.getElementById('claimNo').value.trim();
- document.getElementById('startBtn').disabled=!(folderHandle&&stream&&claim);
-}
+    <!-- Main Content -->
+    <main class="main-content container-fluid py-4">
+        <div class="row">
+            
+            <!-- Left Column: Camera & Controls -->
+            <div class="col-lg-8">
+                
+                <div class="card">
+                    <div class="card-body p-2">
+                        <!-- Camera Preview -->
+                        <div class="camera-container mb-3" id="cameraContainer">
+                            <video id="videoPreview" autoplay muted playsinline></video>
+                            
+                            <!-- Timer -->
+                            <div class="recording-timer" id="recordingTimer">
+                                <div class="recording-dot"></div>
+                                <span id="timerText">00:00:00</span>
+                            </div>
+                            
+                            <!-- Placeholder if camera off -->
+                            <div class="position-absolute text-white text-center" id="cameraPlaceholder">
+                                <i class="bi bi-camera-video-off fs-1"></i>
+                                <p class="mt-2">กล้องยังไม่เปิดใช้งาน</p>
+                            </div>
+                        </div>
 
-document.getElementById('claimNo').addEventListener('input',checkReady);
+                        <!-- Action Buttons -->
+                        <div class="row g-2">
+                            <div class="col-md-3 col-6">
+                                <button class="btn btn-outline-secondary w-100 h-100 py-3" id="btnSelectFolder" onclick="selectFolder()">
+                                    <i class="bi bi-folder2-open d-block fs-4"></i> เลือกโฟลเดอร์
+                                </button>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <button class="btn btn-outline-primary w-100 h-100 py-3" id="btnOpenCamera" onclick="toggleCamera()">
+                                    <i class="bi bi-camera-video d-block fs-4" id="iconCamera"></i> <span id="textCamera">เปิดกล้อง</span>
+                                </button>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <button class="btn btn-success w-100 h-100 py-3" id="btnStartRecord" onclick="startRecording()" disabled>
+                                    <i class="bi bi-record-circle d-block fs-4"></i> เริ่มบันทึก
+                                </button>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <button class="btn btn-danger w-100 h-100 py-3" id="btnStopRecord" onclick="stopRecording()" disabled>
+                                    <i class="bi bi-stop-circle d-block fs-4"></i> หยุดบันทึก
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-async function selectFolder(){
- try{
-  folderHandle=await window.showDirectoryPicker();
-  status('✅ เลือกโฟลเดอร์สำเร็จ');
-  checkReady();
- }catch(e){console.log(e);}
-}
+            </div>
 
-async function openCamera(){
- try{
-  stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
-  preview.srcObject=stream;
-  status('📷 เปิดกล้องสำเร็จ');
-  checkReady();
- }catch(e){
-  status('❌ เปิดกล้องไม่สำเร็จ');
- }
-}
+            <!-- Right Column: Status, Form, History -->
+            <div class="col-lg-4">
+                
+                <!-- Status Card -->
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-info-circle me-2"></i>สถานะระบบ</div>
+                    <div class="card-body py-2">
+                        <div class="status-item">
+                            <span>สถานะกล้อง</span>
+                            <span class="badge bg-danger rounded-pill" id="badgeCamera">ไม่พร้อมใช้งาน</span>
+                        </div>
+                        <div class="status-item">
+                            <span>โฟลเดอร์จัดเก็บ</span>
+                            <span class="badge bg-danger rounded-pill" id="badgeFolder">ยังไม่ได้เลือก</span>
+                        </div>
+                        <div class="status-item">
+                            <span>สถานะการบันทึก</span>
+                            <span class="badge bg-secondary rounded-pill" id="badgeRecord">หยุดบันทึก</span>
+                        </div>
+                    </div>
+                </div>
 
-function startRecording(){
- chunks=[];
- mediaRecorder=new MediaRecorder(stream);
- mediaRecorder.ondataavailable=e=>{if(e.data.size>0)chunks.push(e.data)};
- mediaRecorder.start();
- status('🔴 กำลังบันทึก...');
-}
+                <!-- Input Form Card -->
+                <div class="card border-primary">
+                    <div class="card-header bg-primary text-white border-primary">
+                        <i class="bi bi-upc-scan me-2"></i>ข้อมูลใบเคลม (สแกนบาร์โค้ด)
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <label for="claimNo" class="form-label text-muted small">เลขที่ใบเคลม</label>
+                            <input type="text" class="form-control form-control-lg text-uppercase" id="claimNo" placeholder="ตัวอย่าง: CLM240001" autocomplete="off">
+                        </div>
+                        <small class="text-danger" id="claimHelpBlock" style="display: none;">* กรุณากรอกหรือสแกนเลขที่เคลม</small>
+                    </div>
+                </div>
 
-function stopRecording(){
- if(!mediaRecorder)return;
- mediaRecorder.stop();
- mediaRecorder.onstop=async()=>{
-  try{
-   const claim=claimNo.value.trim();
-   const now=new Date();
-   const date=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,'0')+"-"+String(now.getDate()).padStart(2,'0');
-   const time=String(now.getHours()).padStart(2,'0')+"-"+String(now.getMinutes()).padStart(2,'0')+"-"+String(now.getSeconds()).padStart(2,'0');
-   const fileName=`${claim}_${date}_${time}.webm`;
+                <!-- History Card -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-clock-history me-2"></i>ประวัติล่าสุด (20 รายการ)</span>
+                        <button class="btn btn-sm btn-outline-danger py-0" onclick="clearHistory()" title="ล้างประวัติ"><i class="bi bi-trash"></i></button>
+                    </div>
+                    <div class="card-body p-0" style="max-height: 250px; overflow-y: auto;">
+                        <table class="table table-hover table-history mb-0" id="historyTable">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th class="ps-3">เวลา</th>
+                                    <th>เลขเคลม</th>
+                                    <th>ไฟล์</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTbody">
+                                <!-- Data will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
 
-   const blob=new Blob(chunks,{type:'video/webm'});
-   const fh=await folderHandle.getFileHandle(fileName,{create:true});
-   const w=await fh.createWritable();
-   await w.write(blob);
-   await w.close();
+            </div>
+        </div>
+    </main>
 
-   status('✅ บันทึกสำเร็จ : '+fileName);
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.10.5/dist/sweetalert2.all.min.js"></script>
 
-   setTimeout(()=>{
-      claimNo.value='';
-      claimNo.focus();
-      chunks=[];
-      status('📹 พร้อมบันทึกงานเคลมรายการใหม่');
-      checkReady();
-   },2000);
+    <script>
+        /**
+         * System State Variables
+         */
+        let state = {
+            hasCamera: false,
+            hasFolder: false,
+            isRecording: false,
+            claimNo: ''
+        };
 
-  }catch(e){
-   console.log(e);
-   status('❌ บันทึกไม่สำเร็จ');
-  }
- };
-}
+        let directoryHandle = null;
+        let mediaStream = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let recordStartTime = null;
+        let timerInterval = null;
 
-window.onload=()=>claimNo.focus();
-</script>
+        // UI Elements Cache
+        const ui = {
+            video: document.getElementById('videoPreview'),
+            placeholder: document.getElementById('cameraPlaceholder'),
+            claimInput: document.getElementById('claimNo'),
+            timer: document.getElementById('recordingTimer'),
+            timerText: document.getElementById('timerText'),
+            // Buttons
+            btnFolder: document.getElementById('btnSelectFolder'),
+            btnCamera: document.getElementById('btnOpenCamera'),
+            btnStart: document.getElementById('btnStartRecord'),
+            btnStop: document.getElementById('btnStopRecord'),
+            // Badges
+            badgeCam: document.getElementById('badgeCamera'),
+            badgeDir: document.getElementById('badgeFolder'),
+            badgeRec: document.getElementById('badgeRecord'),
+            // Text
+            iconCamera: document.getElementById('iconCamera'),
+            textCamera: document.getElementById('textCamera')
+        };
+
+        /**
+         * Initialization on DOM Load
+         */
+        document.addEventListener('DOMContentLoaded', async () => {
+            startRealtimeClock();
+            ui.claimInput.focus();
+            
+            // Listen to input changes to update UI state dynamically
+            ui.claimInput.addEventListener('input', (e) => {
+                state.claimNo = e.target.value.trim();
+                updateUI();
+            });
+
+            // Prevent form submission on enter (useful for barcode scanners)
+            ui.claimInput.addEventListener('keypress', (e) => {
+                if(e.key === 'Enter') {
+                    e.preventDefault();
+                    if(!ui.btnStart.disabled) {
+                        startRecording();
+                    }
+                }
+            });
+
+            renderHistory();
+            await initIndexedDB();
+            await loadSavedDirectoryHandle();
+            updateUI();
+        });
+
+        /**
+         * Real-time Clock Feature
+         */
+        function startRealtimeClock() {
+            const clockEl = document.getElementById('realtimeClock');
+            setInterval(() => {
+                const now = new Date();
+                const d = String(now.getDate()).padStart(2, '0');
+                const mo = String(now.getMonth() + 1).padStart(2, '0');
+                const y = now.getFullYear();
+                const h = String(now.getHours()).padStart(2, '0');
+                const m = String(now.getMinutes()).padStart(2, '0');
+                const s = String(now.getSeconds()).padStart(2, '0');
+                clockEl.textContent = `${d}/${mo}/${y} ${h}:${m}:${s}`;
+            }, 1000);
+        }
+
+        /**
+         * UI Update Engine - Manages all button states and badges based on System State
+         */
+        function updateUI() {
+            // Logic for "Start Recording" button
+            const canRecord = state.hasCamera && state.hasFolder && state.claimNo !== '';
+            
+            // Buttons
+            ui.btnStart.disabled = !canRecord || state.isRecording;
+            ui.btnStop.disabled = !state.isRecording;
+            ui.btnFolder.disabled = state.isRecording;
+            ui.claimInput.disabled = state.isRecording;
+
+            // Camera Badge
+            if (state.hasCamera) {
+                ui.badgeCam.className = 'badge bg-success rounded-pill';
+                ui.badgeCam.textContent = 'พร้อมใช้งาน';
+            } else {
+                ui.badgeCam.className = 'badge bg-danger rounded-pill';
+                ui.badgeCam.textContent = 'ไม่พร้อมใช้งาน';
+            }
+
+            // Folder Badge
+            if (state.hasFolder) {
+                ui.badgeDir.className = 'badge bg-success rounded-pill';
+                ui.badgeDir.textContent = 'เลือกแล้ว (' + (directoryHandle ? directoryHandle.name : 'Unknown') + ')';
+            } else {
+                ui.badgeDir.className = 'badge bg-danger rounded-pill';
+                ui.badgeDir.textContent = 'ยังไม่ได้เลือก';
+            }
+
+            // Recording Badge
+            if (state.isRecording) {
+                ui.badgeRec.className = 'badge bg-warning text-dark rounded-pill';
+                ui.badgeRec.textContent = 'กำลังบันทึก...';
+                ui.timer.classList.add('recording-active');
+            } else {
+                ui.badgeRec.className = 'badge bg-secondary rounded-pill';
+                ui.badgeRec.textContent = 'หยุดบันทึก';
+                ui.timer.classList.remove('recording-active');
+            }
+
+            // Help Block
+            document.getElementById('claimHelpBlock').style.display = 
+                (!state.isRecording && state.hasCamera && state.hasFolder && state.claimNo === '') ? 'block' : 'none';
+        }
+
+        /**
+         * Camera Management
+         */
+        async function toggleCamera() {
+            if (state.hasCamera) {
+                // Stop Camera
+                if (mediaStream) {
+                    mediaStream.getTracks().forEach(track => track.stop());
+                }
+                ui.video.srcObject = null;
+                state.hasCamera = false;
+                ui.placeholder.style.display = 'block';
+                ui.iconCamera.className = 'bi bi-camera-video d-block fs-4';
+                ui.textCamera.textContent = 'เปิดกล้อง';
+                ui.btnCamera.classList.replace('btn-outline-danger', 'btn-outline-primary');
+            } else {
+                // Start Camera
+                try {
+                    mediaStream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: { ideal: 1920 }, height: { ideal: 1080 } },
+                        audio: true
+                    });
+                    ui.video.srcObject = mediaStream;
+                    ui.placeholder.style.display = 'none';
+                    state.hasCamera = true;
+                    
+                    ui.iconCamera.className = 'bi bi-camera-video-off d-block fs-4';
+                    ui.textCamera.textContent = 'ปิดกล้อง';
+                    ui.btnCamera.classList.replace('btn-outline-primary', 'btn-outline-danger');
+                } catch (err) {
+                    console.error("Camera Error: ", err);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'ไม่สามารถเปิดกล้องได้',
+                        text: 'กรุณาตรวจสอบการอนุญาตเข้าถึงกล้องและไมโครโฟน'
+                    });
+                }
+            }
+            updateUI();
+        }
+
+        /**
+         * File System Access API - Select Folder
+         */
+        async function selectFolder() {
+            try {
+                if (!window.showDirectoryPicker) {
+                    throw new Error("เบราว์เซอร์ของคุณไม่รองรับ File System Access API (แนะนำ Chrome หรือ Edge บน PC)");
+                }
+                const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                directoryHandle = handle;
+                state.hasFolder = true;
+                
+                // Save handle to IndexedDB for next session
+                await saveHandleToIndexedDB(handle);
+                
+                updateUI();
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'เลือกโฟลเดอร์สำเร็จ',
+                    showConfirmButton: false,
+                    timer: 1500
+                });
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    console.error(err);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'ข้อผิดพลาด',
+                        text: err.message
+                    });
+                }
+            }
+        }
+
+        /**
+         * Recording Logic
+         */
+        function startRecording() {
+            if (!state.hasCamera || !state.hasFolder || !state.claimNo) return;
+
+            try {
+                recordedChunks = [];
+                // Use WebM format
+                const options = { mimeType: 'video/webm;codecs=vp8,opus' };
+                
+                // Fallback if specific codec is not supported
+                if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                    options.mimeType = 'video/webm';
+                }
+
+                mediaRecorder = new MediaRecorder(mediaStream, options);
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = saveVideoFile;
+
+                mediaRecorder.start();
+                state.isRecording = true;
+                
+                // Start Timer
+                recordStartTime = Date.now();
+                updateTimerDisplay();
+                timerInterval = setInterval(updateTimerDisplay, 1000);
+                
+                updateUI();
+            } catch (err) {
+                console.error("Record Start Error: ", err);
+                Swal.fire('ข้อผิดพลาด', 'ไม่สามารถเริ่มบันทึกได้', 'error');
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && state.isRecording) {
+                mediaRecorder.stop();
+                clearInterval(timerInterval);
+                state.isRecording = false;
+                updateUI();
+            }
+        }
+
+        function updateTimerDisplay() {
+            if (!recordStartTime) return;
+            const diff = Math.floor((Date.now() - recordStartTime) / 1000);
+            const hrs = String(Math.floor(diff / 3600)).padStart(2, '0');
+            const mins = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+            const secs = String(diff % 60).padStart(2, '0');
+            ui.timerText.textContent = `${hrs}:${mins}:${secs}`;
+        }
+
+        function resetTimer() {
+            ui.timerText.textContent = "00:00:00";
+            recordStartTime = null;
+        }
+
+        /**
+         * Save Blob to File System
+         */
+        async function saveVideoFile() {
+            Swal.fire({
+                title: 'กำลังบันทึกไฟล์...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            try {
+                const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                
+                // Generate Filename: CLAIMNO_YYYY-MM-DD_HH-MM-SS.webm
+                const now = new Date();
+                const d = String(now.getDate()).padStart(2, '0');
+                const mo = String(now.getMonth() + 1).padStart(2, '0');
+                const y = now.getFullYear();
+                const h = String(now.getHours()).padStart(2, '0');
+                const m = String(now.getMinutes()).padStart(2, '0');
+                const s = String(now.getSeconds()).padStart(2, '0');
+                
+                const claimClean = state.claimNo.replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase();
+                const fileName = `${claimClean}_${y}-${mo}-${d}_${h}-${m}-${s}.webm`;
+
+                // Request permission just in case
+                await verifyPermission(directoryHandle, true);
+
+                // Create file and write
+                const fileHandle = await directoryHandle.getFileHandle(fileName, { create: true });
+                const writable = await fileHandle.createWritable();
+                await writable.write(blob);
+                await writable.close();
+
+                // Success Flow
+                playBeep();
+                saveHistory(claimClean, fileName);
+                
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกวิดีโอสำเร็จ',
+                    text: `ชื่อไฟล์: ${fileName}`,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+
+                // Reset UI for next claim
+                ui.claimInput.value = '';
+                state.claimNo = '';
+                resetTimer();
+                updateUI();
+                
+                // Slight delay before focusing to ensure UI is ready
+                setTimeout(() => ui.claimInput.focus(), 100);
+
+            } catch (err) {
+                console.error("Save File Error: ", err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาดในการบันทึก',
+                    text: err.message
+                });
+            }
+        }
+
+        /**
+         * Audio Notification (Beep)
+         */
+        function playBeep() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                
+                osc.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, ctx.currentTime); // 800Hz beep
+                gainNode.gain.setValueAtTime(0.1, ctx.currentTime); // Volume
+                
+                osc.start();
+                osc.stop(ctx.currentTime + 0.2); // 0.2s duration
+            } catch (e) {
+                console.log("Audio play blocked or not supported", e);
+            }
+        }
+
+        /**
+         * History Management (LocalStorage)
+         */
+        function saveHistory(claim, filename) {
+            let history = JSON.parse(localStorage.getItem('claimVideoHistory')) || [];
+            
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            
+            history.unshift({
+                time: timeStr,
+                claim: claim,
+                file: filename
+            });
+
+            // Keep only last 20 items
+            if (history.length > 20) {
+                history.pop();
+            }
+
+            localStorage.setItem('claimVideoHistory', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem('claimVideoHistory')) || [];
+            const tbody = document.getElementById('historyTbody');
+            tbody.innerHTML = '';
+
+            if (history.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">ยังไม่มีประวัติการบันทึก</td></tr>';
+                return;
+            }
+
+            history.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="ps-3 text-muted">${item.time}</td>
+                    <td class="fw-bold text-primary">${item.claim}</td>
+                    <td><span class="text-truncate-custom" title="${item.file}">${item.file}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function clearHistory() {
+            Swal.fire({
+                title: 'ยืนยันล้างประวัติ?',
+                text: "ประวัติการบันทึกจะถูกลบออกจากหน้าจอนี้ (ไฟล์วิดีโอยังอยู่ในเครื่อง)",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'ใช่, ลบเลย',
+                cancelButtonText: 'ยกเลิก'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    localStorage.removeItem('claimVideoHistory');
+                    renderHistory();
+                }
+            });
+        }
+
+        /**
+         * IndexedDB Wrapper for saving DirectoryHandle
+         */
+        const DB_NAME = 'AdviceClaimAppDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'settings';
+        let db;
+
+        function initIndexedDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onerror = (e) => reject("IndexedDB Error");
+                request.onsuccess = (e) => {
+                    db = e.target.result;
+                    resolve();
+                };
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME);
+                    }
+                };
+            });
+        }
+
+        function saveHandleToIndexedDB(handle) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.put(handle, 'savedDirectoryHandle');
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject();
+            });
+        }
+
+        async function loadSavedDirectoryHandle() {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.get('savedDirectoryHandle');
+                req.onsuccess = async (e) => {
+                    const handle = e.target.result;
+                    if (handle) {
+                        try {
+                            // Verify permission silently first
+                            const hasPerm = await verifyPermission(handle, false);
+                            directoryHandle = handle;
+                            state.hasFolder = true;
+                            
+                            if (!hasPerm) {
+                                // If permission expired, ask user to click to grant it
+                                Swal.fire({
+                                    icon: 'info',
+                                    title: 'คืนค่าโฟลเดอร์จัดเก็บ',
+                                    text: `ระบบจำโฟลเดอร์ "${handle.name}" ไว้ กรุณากดยืนยันเพื่ออนุญาตการบันทึกไฟล์`,
+                                    confirmButtonText: 'อนุญาต',
+                                    allowOutsideClick: false
+                                }).then(async (result) => {
+                                    if (result.isConfirmed) {
+                                        const granted = await verifyPermission(handle, true);
+                                        if(!granted){
+                                            state.hasFolder = false;
+                                            directoryHandle = null;
+                                        }
+                                        updateUI();
+                                    }
+                                });
+                            }
+                        } catch (err) {
+                            console.log("Handle no longer valid", err);
+                            state.hasFolder = false;
+                            directoryHandle = null;
+                        }
+                    }
+                    resolve();
+                };
+                req.onerror = () => resolve();
+            });
+        }
+
+        async function verifyPermission(fileHandle, readWrite) {
+            const options = {};
+            if (readWrite) {
+                options.mode = 'readwrite';
+            }
+            // Check if we already have permission
+            if ((await fileHandle.queryPermission(options)) === 'granted') {
+                return true;
+            }
+            // Request permission, if the user grants it, return true
+            if ((await fileHandle.requestPermission(options)) === 'granted') {
+                return true;
+            }
+            // The user didn't grant permission
+            return false;
+        }
+
+    </script>
 </body>
 </html>
