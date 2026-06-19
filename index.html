@@ -161,11 +161,19 @@
             vertical-align: middle;
         }
         .text-truncate-custom {
-            max-width: 150px;
+            max-width: 130px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
             display: inline-block;
+        }
+        .action-btn {
+            cursor: pointer;
+            color: var(--advice-red);
+            transition: color 0.2s;
+        }
+        .action-btn:hover {
+            color: var(--advice-red-dark);
         }
 
         /* Buttons */
@@ -181,6 +189,14 @@
         /* Main Layout flex */
         .main-content {
             flex: 1;
+        }
+
+        /* Modal Video */
+        #playbackVideo {
+            width: 100%;
+            max-height: 70vh;
+            background-color: #000;
+            border-radius: 8px;
         }
     </style>
 </head>
@@ -239,7 +255,7 @@
                                 </button>
                             </div>
                             <div class="col-md-3 col-6">
-                                <button class="btn btn-success w-100 h-100 py-3" id="btnStartRecord" onclick="startRecording()" disabled>
+                                <button class="btn btn-success w-100 h-100 py-3" id="btnStartRecord" onclick="checkAndStartRecording()" disabled>
                                     <i class="bi bi-record-circle d-block fs-4"></i> เริ่มบันทึก
                                 </button>
                             </div>
@@ -303,6 +319,7 @@
                                     <th class="ps-3">เวลา</th>
                                     <th>เลขเคลม</th>
                                     <th>ไฟล์</th>
+                                    <th class="text-center">ดู</th>
                                 </tr>
                             </thead>
                             <tbody id="historyTbody">
@@ -315,6 +332,21 @@
             </div>
         </div>
     </main>
+
+    <!-- Video Playback Modal -->
+    <div class="modal fade" id="videoModal" tabindex="-1" aria-labelledby="videoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white border-0">
+                    <h5 class="modal-title" id="videoModalLabel"><i class="bi bi-play-circle me-2"></i>เล่นวิดีโอ</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0 bg-dark text-center">
+                    <video id="playbackVideo" controls></video>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
@@ -337,6 +369,7 @@
         let recordedChunks = [];
         let recordStartTime = null;
         let timerInterval = null;
+        let currentVideoObjectUrl = null; // Store URL for cleanup
 
         // UI Elements Cache
         const ui = {
@@ -377,8 +410,20 @@
                 if(e.key === 'Enter') {
                     e.preventDefault();
                     if(!ui.btnStart.disabled) {
-                        startRecording();
+                        checkAndStartRecording();
                     }
+                }
+            });
+
+            // Cleanup video URL when modal is closed
+            const videoModalEl = document.getElementById('videoModal');
+            videoModalEl.addEventListener('hidden.bs.modal', () => {
+                const playbackVideo = document.getElementById('playbackVideo');
+                playbackVideo.pause();
+                playbackVideo.src = "";
+                if (currentVideoObjectUrl) {
+                    URL.revokeObjectURL(currentVideoObjectUrl);
+                    currentVideoObjectUrl = null;
                 }
             });
 
@@ -530,11 +575,46 @@
         }
 
         /**
-         * Recording Logic
+         * Check for duplicates before starting record
          */
-        function startRecording() {
+         async function checkAndStartRecording() {
             if (!state.hasCamera || !state.hasFolder || !state.claimNo) return;
 
+            const claimClean = state.claimNo.replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase();
+            const history = JSON.parse(localStorage.getItem('claimVideoHistory')) || [];
+            
+            // Check if claim exists in history
+            const isDuplicate = history.some(item => item.claim === claimClean);
+
+            if (isDuplicate) {
+                const result = await Swal.fire({
+                    title: 'พบเลขเคลมซ้ำ!',
+                    text: `เลขเคลม "${claimClean}" เคยถูกบันทึกไปแล้ว คุณต้องการบันทึกวิดีโอซ้ำอีกครั้งหรือไม่?`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d32f2f',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'บันทึกซ้ำ',
+                    cancelButtonText: 'ยกเลิก'
+                });
+
+                if (result.isConfirmed) {
+                    executeRecording();
+                } else {
+                    // Focus back to input and select all text to easy delete
+                    ui.claimInput.focus();
+                    ui.claimInput.select();
+                }
+            } else {
+                // No duplicate, start normally
+                executeRecording();
+            }
+        }
+
+        /**
+         * Actual Recording Logic
+         */
+        function executeRecording() {
             try {
                 recordedChunks = [];
                 // Use WebM format
@@ -682,6 +762,53 @@
         }
 
         /**
+         * Playback Logic (View Recorded File)
+         */
+        async function playVideo(filename) {
+            if (!directoryHandle) {
+                Swal.fire('ข้อผิดพลาด', 'กรุณาเลือกโฟลเดอร์จัดเก็บก่อน', 'warning');
+                return;
+            }
+
+            try {
+                // Ensure permission
+                await verifyPermission(directoryHandle, false);
+                
+                // Try to get file, will throw Error if deleted from disk
+                const fileHandle = await directoryHandle.getFileHandle(filename);
+                const file = await fileHandle.getFile();
+                
+                // Create URL and Play
+                currentVideoObjectUrl = URL.createObjectURL(file);
+                const playbackVideo = document.getElementById('playbackVideo');
+                playbackVideo.src = currentVideoObjectUrl;
+                
+                // Update Modal Title
+                document.getElementById('videoModalLabel').innerHTML = `<i class="bi bi-play-circle me-2"></i>${filename}`;
+
+                // Show Modal
+                const videoModal = new bootstrap.Modal(document.getElementById('videoModal'));
+                videoModal.show();
+                playbackVideo.play();
+
+            } catch (error) {
+                if (error.name === 'NotFoundError') {
+                    Swal.fire({
+                        title: 'ไม่พบไฟล์',
+                        text: 'ไฟล์นี้อาจถูกลบหรือย้ายออกจากโฟลเดอร์ไปแล้ว ระบบจะทำการลบออกจากประวัติ',
+                        icon: 'error'
+                    }).then(() => {
+                        // Auto clean up history if file is missing
+                        removeHistoryItem(filename);
+                    });
+                } else {
+                    console.error("Playback error:", error);
+                    Swal.fire('ข้อผิดพลาด', 'ไม่สามารถเปิดไฟล์ได้: ' + error.message, 'error');
+                }
+            }
+        }
+
+        /**
          * History Management (LocalStorage)
          */
         function saveHistory(claim, filename) {
@@ -705,13 +832,20 @@
             renderHistory();
         }
 
+        function removeHistoryItem(filename) {
+            let history = JSON.parse(localStorage.getItem('claimVideoHistory')) || [];
+            history = history.filter(item => item.file !== filename);
+            localStorage.setItem('claimVideoHistory', JSON.stringify(history));
+            renderHistory();
+        }
+
         function renderHistory() {
             const history = JSON.parse(localStorage.getItem('claimVideoHistory')) || [];
             const tbody = document.getElementById('historyTbody');
             tbody.innerHTML = '';
 
             if (history.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">ยังไม่มีประวัติการบันทึก</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">ยังไม่มีประวัติการบันทึก</td></tr>';
                 return;
             }
 
@@ -721,6 +855,9 @@
                     <td class="ps-3 text-muted">${item.time}</td>
                     <td class="fw-bold text-primary">${item.claim}</td>
                     <td><span class="text-truncate-custom" title="${item.file}">${item.file}</span></td>
+                    <td class="text-center">
+                        <i class="bi bi-play-circle-fill fs-5 action-btn" onclick="playVideo('${item.file}')" title="ดูวิดีโอ"></i>
+                    </td>
                 `;
                 tbody.appendChild(tr);
             });
@@ -798,7 +935,7 @@
                                 Swal.fire({
                                     icon: 'info',
                                     title: 'คืนค่าโฟลเดอร์จัดเก็บ',
-                                    text: `ระบบจำโฟลเดอร์ "${handle.name}" ไว้ กรุณากดยืนยันเพื่ออนุญาตการบันทึกไฟล์`,
+                                    text: `ระบบจำโฟลเดอร์ "${handle.name}" ไว้ กรุณากดยืนยันเพื่ออนุญาตการบันทึก/อ่านไฟล์`,
                                     confirmButtonText: 'อนุญาต',
                                     allowOutsideClick: false
                                 }).then(async (result) => {
