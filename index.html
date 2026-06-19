@@ -2,8 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ระบบบันทึกวิดีโองานเคลม</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบบันทึกวิดีโองานเคลมสินค้า</title>
 
 <style>
 *{
@@ -14,7 +14,7 @@
 
 body{
     background:#f4f6f9;
-    font-family:Sarabun,sans-serif;
+    font-family:Arial,sans-serif;
     padding:20px;
 }
 
@@ -38,8 +38,8 @@ input{
     padding:12px;
     border:1px solid #ccc;
     border-radius:8px;
+    font-size:18px;
     margin-bottom:15px;
-    font-size:16px;
 }
 
 video{
@@ -49,19 +49,19 @@ video{
 }
 
 .buttons{
-    margin-top:15px;
     display:grid;
     grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
     gap:10px;
+    margin-top:15px;
 }
 
 button{
     border:none;
     padding:12px;
-    border-radius:8px;
-    cursor:pointer;
     color:white;
     font-size:16px;
+    border-radius:8px;
+    cursor:pointer;
 }
 
 .folder{
@@ -82,9 +82,10 @@ button{
 
 .status{
     margin-top:15px;
-    padding:10px;
+    padding:12px;
     border-radius:8px;
     background:#eef2f7;
+    font-size:16px;
 }
 </style>
 </head>
@@ -97,35 +98,37 @@ button{
 <input
 type="text"
 id="claimNo"
-placeholder="กรอกเลขที่ใบเคลม">
+placeholder="กรอกหรือสแกนเลขที่ใบเคลม"
+autocomplete="off"
+autofocus>
 
-<video id="preview" autoplay muted playsinline></video>
+<video
+id="preview"
+autoplay
+muted
+playsinline></video>
 
 <div class="buttons">
 
-<button class="folder"
-onclick="selectFolder()">
+<button class="folder" onclick="selectFolder()">
 📁 เลือกโฟลเดอร์
 </button>
 
-<button class="camera"
-onclick="openCamera()">
+<button class="camera" onclick="openCamera()">
 📷 เปิดกล้อง
 </button>
 
-<button class="start"
-onclick="startRecording()">
+<button class="start" onclick="startRecording()">
 ⏺ เริ่มบันทึก
 </button>
 
-<button class="stop"
-onclick="stopRecording()">
+<button class="stop" onclick="stopRecording()">
 ⏹ หยุดบันทึก
 </button>
 
 </div>
 
-<div id="status" class="status">
+<div class="status" id="status">
 พร้อมใช้งาน
 </div>
 
@@ -135,53 +138,50 @@ onclick="stopRecording()">
 
 let stream;
 let mediaRecorder;
-let chunks=[];
-let folderHandle=null;
+let chunks = [];
+let folderHandle = null;
 
 function updateStatus(text){
-    document.getElementById("status").innerHTML=text;
+    document.getElementById("status").innerHTML = text;
 }
 
 async function selectFolder(){
 
     try{
 
-        folderHandle=
-        await window.showDirectoryPicker();
+        folderHandle = await window.showDirectoryPicker();
 
-        updateStatus(
-        "✅ เลือกโฟลเดอร์สำเร็จ");
+        updateStatus("✅ เลือกโฟลเดอร์สำเร็จ");
 
     }catch(err){
 
         console.log(err);
 
     }
+
 }
 
 async function openCamera(){
 
     try{
 
-        stream=
-        await navigator.mediaDevices.getUserMedia({
+        stream = await navigator.mediaDevices.getUserMedia({
             video:true,
             audio:true
         });
 
-        document
-        .getElementById("preview")
-        .srcObject=stream;
+        document.getElementById("preview").srcObject = stream;
 
-        updateStatus(
-        "📷 เปิดกล้องสำเร็จ");
+        updateStatus("📷 เปิดกล้องสำเร็จ");
 
     }catch(err){
 
-        updateStatus(
-        "❌ เปิดกล้องไม่สำเร็จ");
+        console.log(err);
+
+        updateStatus("❌ ไม่สามารถเปิดกล้องได้");
 
     }
+
 }
 
 function startRecording(){
@@ -193,15 +193,24 @@ function startRecording(){
 
     }
 
-    chunks=[];
+    const claimNo =
+    document.getElementById("claimNo")
+    .value.trim();
 
-    mediaRecorder=
-    new MediaRecorder(stream);
+    if(!claimNo){
 
-    mediaRecorder.ondataavailable=
-    e=>{
+        alert("กรุณากรอกเลขที่ใบเคลม");
+        return;
 
-        if(e.data.size>0){
+    }
+
+    chunks = [];
+
+    mediaRecorder = new MediaRecorder(stream);
+
+    mediaRecorder.ondataavailable = (e)=>{
+
+        if(e.data.size > 0){
 
             chunks.push(e.data);
 
@@ -211,104 +220,100 @@ function startRecording(){
 
     mediaRecorder.start();
 
-    updateStatus(
-    "🔴 กำลังบันทึกวิดีโอ");
+    updateStatus("🔴 กำลังบันทึกวิดีโอ...");
 
 }
 
 async function stopRecording(){
 
-    if(!mediaRecorder){
-        return;
-    }
+    if(!mediaRecorder) return;
 
     mediaRecorder.stop();
 
-    mediaRecorder.onstop=
-    async()=>{
+    mediaRecorder.onstop = async()=>{
 
         try{
 
             if(!folderHandle){
 
-                alert(
-                "กรุณาเลือกโฟลเดอร์ก่อน");
+                alert("กรุณาเลือกโฟลเดอร์ก่อน");
                 return;
 
             }
 
-            const blob=
-            new Blob(
-            chunks,
-            {type:'video/webm'}
-            );
+            const claimNo =
+            document.getElementById("claimNo")
+            .value.trim();
 
-            const claimNo=
-            document
-            .getElementById("claimNo")
-            .value
-            .trim();
+            const blob =
+            new Blob(chunks,{
+                type:"video/webm"
+            });
 
-            if(!claimNo){
+            const now = new Date();
 
-                alert(
-                "กรุณากรอกเลขที่เคลม");
-                return;
-
-            }
-
-            const now=
-            new Date();
-
-            const date=
+            const date =
             now.getFullYear()+"-"+
-            String(now.getMonth()+1)
-            .padStart(2,"0")+"-"+
-            String(now.getDate())
-            .padStart(2,"0");
+            String(now.getMonth()+1).padStart(2,"0")+"-"+
+            String(now.getDate()).padStart(2,"0");
 
-            const time=
-            String(now.getHours())
-            .padStart(2,"0")+"-"+
-            String(now.getMinutes())
-            .padStart(2,"0")+"-"+
-            String(now.getSeconds())
-            .padStart(2,"0");
+            const time =
+            String(now.getHours()).padStart(2,"0")+"-"+
+            String(now.getMinutes()).padStart(2,"0")+"-"+
+            String(now.getSeconds()).padStart(2,"0");
 
-            const fileName=
+            const fileName =
             `${claimNo}_${date}_${time}.webm`;
 
-            const fileHandle=
-            await folderHandle
-            .getFileHandle(
-            fileName,
-            {create:true}
+            const fileHandle =
+            await folderHandle.getFileHandle(
+                fileName,
+                { create:true }
             );
 
-            const writable=
-            await fileHandle
-            .createWritable();
+            const writable =
+            await fileHandle.createWritable();
 
             await writable.write(blob);
 
             await writable.close();
 
             updateStatus(
-            "✅ บันทึกสำเร็จ : "
-            + fileName);
+                "✅ บันทึกสำเร็จ : " +
+                fileName
+            );
+
+            setTimeout(()=>{
+
+                document.getElementById("claimNo").value = "";
+                document.getElementById("claimNo").focus();
+
+                chunks = [];
+
+                updateStatus(
+                    "📹 พร้อมบันทึกงานเคลมรายการใหม่"
+                );
+
+            },3000);
 
         }catch(err){
 
             console.log(err);
 
             updateStatus(
-            "❌ เกิดข้อผิดพลาด");
+                "❌ เกิดข้อผิดพลาดในการบันทึก"
+            );
 
         }
 
     };
 
 }
+
+window.onload = () => {
+    document.getElementById("claimNo").focus();
+};
+
 </script>
 
 </body>
